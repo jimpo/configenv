@@ -66,6 +66,26 @@ in
         hand beside them still has somewhere writable to go.
       '';
     };
+
+    dotlink = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+          Whether to install `dotlink`, a CLI for symlinking project dotfiles
+          overlays into Git and Jujutsu workspaces.
+        '';
+      };
+
+      package = lib.mkOption {
+        type = lib.types.package;
+        default = pkgs.callPackage ./tools/dotlink { };
+        defaultText = lib.literalExpression "pkgs.callPackage ./tools/dotlink { }";
+        description = ''
+          The `dotlink` package to install and expose to downstream modules.
+        '';
+      };
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -86,7 +106,7 @@ in
     ] ++ lib.optionals cfg.desktop.enable [
       emacs
       nerd-fonts.inconsolata
-    ];
+    ] ++ lib.optional cfg.dotlink.enable cfg.dotlink.package;
 
     fonts.fontconfig.enable = lib.mkIf cfg.desktop.enable true;
 
