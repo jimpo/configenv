@@ -131,7 +131,7 @@ in
       # Placed under ~/.codex/hooks rather than using `programs.codex.hooks`,
       # which would make ~/.codex/hooks.json a read-only store symlink and
       # conflict with tools like herdr that write to hooks.json.
-      ".codex/hooks/load-project-rules.py".source = ./dotfiles/codex/hooks/load-project-rules.py;
+      ".codex/hooks/load-project-rules.py".source = ./dotfiles/hooks/load-project-rules.py;
     } // lib.optionalAttrs cfg.desktop.enable {
       # File by file, not directory by directory: emacs writes `custom.el` and
       # its own runtime files into ~/.config/emacs, and VSCode writes settings
@@ -221,5 +221,29 @@ in
         ];
       }
     ];
+
+    # Inject project-level .agents/rules/*.md into both main Claude Code
+    # sessions and spawned subagents. Downstream consumers (e.g., devbox)
+    # should set `programs.claude-code = { enable = true; mutableSettings = true; }`.
+    programs.claude-code.settings.hooks =
+      let
+        hook = {
+          type = "command";
+          command = "${lib.getExe pkgs.python3} ${./dotfiles/hooks/load-project-rules.py}";
+          statusMessage = "Loading project rules";
+        };
+      in
+      {
+        SessionStart = [
+          {
+            hooks = [ hook ];
+          }
+        ];
+        SubagentStart = [
+          {
+            hooks = [ hook ];
+          }
+        ];
+      };
   };
 }
