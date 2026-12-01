@@ -128,6 +128,10 @@ in
       ".gitconfig".source = ./dotfiles/gitconfig;
       ".config/jj/config.toml".source = ./dotfiles/config/jj/config.toml;
       ".config/nvim/init.lua".source = ./dotfiles/config/nvim/init.lua;
+      # Placed under ~/.codex/hooks rather than using `programs.codex.hooks`,
+      # which would make ~/.codex/hooks.json a read-only store symlink and
+      # conflict with tools like herdr that write to hooks.json.
+      ".codex/hooks/load-project-rules.py".source = ./dotfiles/hooks/load-project-rules.py;
     } // lib.optionalAttrs cfg.desktop.enable {
       # File by file, not directory by directory: emacs writes `custom.el` and
       # its own runtime files into ~/.config/emacs, and VSCode writes settings
@@ -201,5 +205,45 @@ in
     };
 
     home.sessionVariables.EDITOR = lib.mkDefault "vim";
+
+    # Registered in `programs.codex.settings` (config.toml) instead of
+    # `programs.codex.hooks` (hooks.json) so hooks.json remains writable.
+    programs.codex.settings.hooks.SessionStart = [
+      {
+        matcher = "^(startup|resume|clear|compact|fork)$";
+        hooks = [
+          {
+            type = "command";
+            command = "${lib.getExe pkgs.python3} ${config.home.homeDirectory}/.codex/hooks/load-project-rules.py";
+            statusMessage = "Loading project rules";
+            additionalContextLimit = 0;
+          }
+        ];
+      }
+    ];
+
+    # Inject project-level .agents/rules/*.md into both main Claude Code
+    # sessions and spawned subagents. Downstream consumers (e.g., devbox)
+    # should set `programs.claude-code = { enable = true; mutableSettings = true; }`.
+    programs.claude-code.settings.hooks =
+      let
+        hook = {
+          type = "command";
+          command = "${lib.getExe pkgs.python3} ${./dotfiles/hooks/load-project-rules.py}";
+          statusMessage = "Loading project rules";
+        };
+      in
+      {
+        SessionStart = [
+          {
+            hooks = [ hook ];
+          }
+        ];
+        SubagentStart = [
+          {
+            hooks = [ hook ];
+          }
+        ];
+      };
   };
 }
