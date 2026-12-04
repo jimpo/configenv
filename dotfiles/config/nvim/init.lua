@@ -84,7 +84,7 @@ vim.filetype.add({
 
 -- Syntax highlighting
 local treesitter = require('nvim-treesitter')
-treesitter.install { 'rust', 'typescript', 'cpp', 'cuda', 'dockerfile', 'markdown', 'nix' }
+treesitter.install { 'rust', 'typescript', 'cpp', 'cuda', 'dockerfile', 'markdown', 'nix', 'go' }
 
 vim.api.nvim_create_autocmd('FileType', {
 	pattern = { 'rust', 'markdown' },
@@ -156,6 +156,7 @@ vim.lsp.config("nixd", {
   },
 })
 vim.lsp.enable('nixd')
+vim.lsp.enable('gopls')
 
 vim.lsp.config('clangd', {
 	cmd = { 'clangd' },
